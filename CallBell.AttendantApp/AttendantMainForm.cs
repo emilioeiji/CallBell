@@ -20,6 +20,12 @@ public sealed class AttendantMainForm : Form
     private readonly Button _btnRefresh = new();
     private readonly Label _lblSummary = new();
     private readonly DataGridView _grid = new();
+    private readonly TableLayoutPanel _rootLayout = new();
+    private readonly TableLayoutPanel _filtersLayout = new();
+
+    private Control? _sectorFilter;
+    private Control? _refreshFilter;
+    private Control? _summaryPanel;
 
     private IReadOnlyList<Sector> _sectors = Array.Empty<Sector>();
 
@@ -34,13 +40,15 @@ public sealed class AttendantMainForm : Form
         _requestRepository = requestRepository;
         _requestService = requestService;
 
-        Text = "CallBell - Fechamento";
+        Text = "CallBell - Atendimento / 対応";
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(1260, 800);
+        MinimumSize = new Size(720, 600);
         BackColor = Color.FromArgb(243, 246, 250);
         Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point);
 
         BuildLayout();
+        SizeChanged += (_, _) => ApplyResponsiveLayout();
+        ApplyResponsiveLayout();
 
         _refreshTimer.Interval = settings.MonitorRefreshSeconds * 1000;
         _refreshTimer.Tick += async (_, _) => await RefreshRequestsAsync();
@@ -61,22 +69,20 @@ public sealed class AttendantMainForm : Form
 
     private void BuildLayout()
     {
-        var root = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 3,
-            Padding = new Padding(20),
-            BackColor = BackColor
-        };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 102));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 132));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        Controls.Add(root);
+        _rootLayout.Dock = DockStyle.Fill;
+        _rootLayout.ColumnCount = 1;
+        _rootLayout.RowCount = 3;
+        _rootLayout.Padding = new Padding(20);
+        _rootLayout.AutoScroll = true;
+        _rootLayout.BackColor = BackColor;
+        _rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 102));
+        _rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 132));
+        _rootLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        Controls.Add(_rootLayout);
 
-        root.Controls.Add(BuildHero(), 0, 0);
-        root.Controls.Add(BuildFiltersCard(), 0, 1);
-        root.Controls.Add(BuildGridCard(), 0, 2);
+        _rootLayout.Controls.Add(BuildHero(), 0, 0);
+        _rootLayout.Controls.Add(BuildFiltersCard(), 0, 1);
+        _rootLayout.Controls.Add(BuildGridCard(), 0, 2);
     }
 
     private Control BuildHero()
@@ -90,7 +96,7 @@ public sealed class AttendantMainForm : Form
 
         panel.Controls.Add(new Label
         {
-            Text = "Acompanhe os chamados em aberto e finalize o atendimento com o FJ do responsavel.",
+            Text = "Acompanhe solicitações por equipamento e motivo / 設備・理由。Feche com o código do responsável / 社員コード。",
             Dock = DockStyle.Top,
             Height = 28,
             ForeColor = Color.FromArgb(191, 219, 254),
@@ -98,7 +104,7 @@ public sealed class AttendantMainForm : Form
         });
         panel.Controls.Add(new Label
         {
-            Text = "CallBell Atendimento",
+            Text = "CallBell Atendimento / 対応",
             Dock = DockStyle.Top,
             Height = 38,
             ForeColor = Color.White,
@@ -113,16 +119,9 @@ public sealed class AttendantMainForm : Form
         var shell = BuildCard();
         shell.Padding = new Padding(18);
 
-        var panel = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 3,
-            BackColor = shell.BackColor
-        };
-        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28));
-        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 18));
-        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 54));
-        shell.Controls.Add(panel);
+        _filtersLayout.Dock = DockStyle.Fill;
+        _filtersLayout.BackColor = shell.BackColor;
+        shell.Controls.Add(_filtersLayout);
 
         _cboSector.DropDownStyle = ComboBoxStyle.DropDownList;
         _cboSector.Font = new Font("Segoe UI", 11F, FontStyle.Regular, GraphicsUnit.Point);
@@ -132,7 +131,7 @@ public sealed class AttendantMainForm : Form
             await RefreshRequestsAsync();
         };
 
-        _btnRefresh.Text = "Atualizar agora";
+        _btnRefresh.Text = "Atualizar / 更新";
         _btnRefresh.Dock = DockStyle.Top;
         _btnRefresh.Height = 42;
         _btnRefresh.FlatStyle = FlatStyle.Flat;
@@ -146,11 +145,11 @@ public sealed class AttendantMainForm : Form
         _lblSummary.Font = new Font("Segoe UI Semibold", 12F, FontStyle.Bold, GraphicsUnit.Point);
         _lblSummary.ForeColor = Color.FromArgb(15, 23, 42);
         _lblSummary.TextAlign = ContentAlignment.MiddleLeft;
-        _lblSummary.Text = "Carregando solicitacoes em aberto...";
+        _lblSummary.Text = "Carregando solicitações / 読み込み中...";
 
-        panel.Controls.Add(BuildField("Setor monitorado", "Filtra a fila de atendimento", _cboSector), 0, 0);
-        panel.Controls.Add(BuildField("Acao", "Atualizacao manual", _btnRefresh), 1, 0);
-        panel.Controls.Add(BuildSummaryPanel(), 2, 0);
+        _sectorFilter = BuildField("Setor / 部門", "Filtra a fila / 対応キューを絞り込み", _cboSector);
+        _refreshFilter = BuildField("Ação / 操作", "Atualização manual / 手動更新", _btnRefresh);
+        _summaryPanel = BuildSummaryPanel();
 
         return shell;
     }
@@ -166,7 +165,7 @@ public sealed class AttendantMainForm : Form
         panel.Controls.Add(_lblSummary);
         panel.Controls.Add(new Label
         {
-            Text = "Resumo da fila",
+            Text = "Resumo da fila / 対応状況",
             Dock = DockStyle.Top,
             Height = 24,
             Font = new Font("Segoe UI Semibold", 11F, FontStyle.Bold, GraphicsUnit.Point),
@@ -205,18 +204,18 @@ public sealed class AttendantMainForm : Form
         _grid.CellFormatting += GridCellFormatting;
 
         _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Ticket", DataPropertyName = nameof(AssistanceRequest.TicketNumber), Width = 160 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Setor", DataPropertyName = nameof(AssistanceRequest.SectorNamePt), Width = 110 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Area", DataPropertyName = nameof(AssistanceRequest.WorkAreaNamePt), Width = 110 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Equipamento", DataPropertyName = nameof(AssistanceRequest.EquipmentNamePt), Width = 140 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Motivo", DataPropertyName = nameof(AssistanceRequest.ReasonNamePt), Width = 190 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Maquina", DataPropertyName = nameof(AssistanceRequest.MachineCode), Width = 110 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Operador", DataPropertyName = nameof(AssistanceRequest.RequestedByFjCode), Width = 100 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Abertura", DataPropertyName = nameof(AssistanceRequest.RequestedAtUtc), Width = 150 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Setor / 部門", DataPropertyName = nameof(AssistanceRequest.SectorNamePt), Width = 120 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Local / 場所", DataPropertyName = nameof(AssistanceRequest.WorkAreaNamePt), Width = 120 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Equip. / 設備", DataPropertyName = nameof(AssistanceRequest.EquipmentNamePt), Width = 145 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Motivo / 理由", DataPropertyName = nameof(AssistanceRequest.ReasonNamePt), Width = 190 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Máquina / 機械", DataPropertyName = nameof(AssistanceRequest.MachineCode), Width = 120 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Solicitante / 申請者情報", DataPropertyName = nameof(AssistanceRequest.RequestedByFjCode), Width = 145 });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Abertura / 受付", DataPropertyName = nameof(AssistanceRequest.RequestedAtUtc), Width = 150 });
         _grid.Columns.Add(new DataGridViewButtonColumn
         {
-            HeaderText = "Fechar",
-            Text = "Fechar",
-            Width = 100,
+            HeaderText = "Fechar / 完了",
+            Text = "Fechar / 完了",
+            Width = 120,
             UseColumnTextForButtonValue = true
         });
 
@@ -229,7 +228,7 @@ public sealed class AttendantMainForm : Form
         _sectors = await _masterDataRepository.GetSectorsAsync();
         var options = new List<Sector>
         {
-            new() { Id = 0, NamePt = "Todos os setores", NameJp = "Todos os setores", Code = "ALL", IsActive = true }
+            new() { Id = 0, NamePt = "Todos os setores / 全部門", NameJp = "全部門", Code = "ALL", IsActive = true }
         };
         options.AddRange(_sectors.Where(x => x.IsActive));
 
@@ -272,7 +271,7 @@ public sealed class AttendantMainForm : Form
                 .ToList();
 
             _grid.DataSource = orderedRows;
-            _lblSummary.Text = $"{rows.Count} solicitacao(oes) em aberto {(sectorId == 0 ? "em todos os setores" : "no setor selecionado")}.";
+            _lblSummary.Text = $"{rows.Count} solicitação(ões) em aberto / 未対応 {(sectorId == 0 ? "em todos os setores / 全部門" : "no setor selecionado / 選択部門")}.";
         }
         catch (Exception ex)
         {
@@ -312,7 +311,7 @@ public sealed class AttendantMainForm : Form
 
             if (!closed)
             {
-                MessageBox.Show(this, "A solicitacao nao estava mais em aberto.", "CallBell", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, "A solicitação não está mais em aberto. / この依頼はすでに完了しています。", "CallBell", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
 
             await RefreshRequestsAsync();
@@ -338,6 +337,48 @@ public sealed class AttendantMainForm : Form
         return _cboSector.SelectedValue is int sectorId ? sectorId : 0;
     }
 
+    private void ApplyResponsiveLayout()
+    {
+        if (_sectorFilter is null || _refreshFilter is null || _summaryPanel is null)
+        {
+            return;
+        }
+
+        var compact = ClientSize.Width < 900;
+        var filterControls = new[] { _sectorFilter, _refreshFilter, _summaryPanel };
+
+        _filtersLayout.SuspendLayout();
+        _filtersLayout.Controls.Clear();
+        _filtersLayout.ColumnStyles.Clear();
+        _filtersLayout.RowStyles.Clear();
+        _filtersLayout.ColumnCount = compact ? 1 : 3;
+        _filtersLayout.RowCount = compact ? 3 : 1;
+
+        if (compact)
+        {
+            _filtersLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            for (var row = 0; row < filterControls.Length; row++)
+            {
+                _filtersLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 84));
+                _filtersLayout.Controls.Add(filterControls[row], 0, row);
+            }
+            _rootLayout.RowStyles[1].Height = 290;
+        }
+        else
+        {
+            _filtersLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28));
+            _filtersLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 18));
+            _filtersLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 54));
+            for (var column = 0; column < filterControls.Length; column++)
+            {
+                _filtersLayout.Controls.Add(filterControls[column], column, 0);
+            }
+            _rootLayout.RowStyles[1].Height = 132;
+        }
+
+        _filtersLayout.ResumeLayout();
+    }
+
     private static Control BuildField(string title, string description, Control control)
     {
         var panel = new Panel
@@ -352,6 +393,8 @@ public sealed class AttendantMainForm : Form
             Text = description,
             Dock = DockStyle.Top,
             Height = 22,
+            AutoEllipsis = true,
+            TextAlign = ContentAlignment.MiddleLeft,
             ForeColor = Color.FromArgb(100, 116, 139)
         });
         panel.Controls.Add(new Label
@@ -359,6 +402,8 @@ public sealed class AttendantMainForm : Form
             Text = title,
             Dock = DockStyle.Top,
             Height = 24,
+            AutoEllipsis = true,
+            TextAlign = ContentAlignment.MiddleLeft,
             Font = new Font("Segoe UI Semibold", 11F, FontStyle.Bold, GraphicsUnit.Point),
             ForeColor = Color.FromArgb(30, 41, 59)
         });

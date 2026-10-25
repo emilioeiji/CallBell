@@ -34,7 +34,7 @@ public sealed class MonitorMainForm : Form
         _masterDataRepository = masterDataRepository;
         _requestRepository = requestRepository;
 
-        Text = "CallBell - Monitor";
+        Text = "CallBell - Monitor / モニター";
         WindowState = FormWindowState.Maximized;
         BackColor = Color.Black;
 
@@ -90,7 +90,7 @@ public sealed class MonitorMainForm : Form
     {
         _sectorOptions =
         [
-            new Sector { Id = 0, Code = "ALL", NamePt = "Todos os setores", NameJp = "Todos os setores", IsActive = true }
+            new Sector { Id = 0, Code = "ALL", NamePt = "Todos os setores", NameJp = "全部門", IsActive = true }
         ];
         _sectorOptions.AddRange((await _masterDataRepository.GetSectorsAsync()).Where(x => x.IsActive));
 
@@ -137,7 +137,13 @@ public sealed class MonitorMainForm : Form
                 {
                     title = snapshot.BoardTitle,
                     sectorLabel = snapshot.SectorLabel,
-                    sectors = _sectorOptions.Select(x => new { id = x.Id, name = x.NamePt }),
+                    sectors = _sectorOptions.Select(x => new
+                    {
+                        id = x.Id,
+                        name = string.IsNullOrWhiteSpace(x.NameJp) || x.NameJp == x.NamePt
+                            ? x.NamePt
+                            : $"{x.NamePt} / {x.NameJp}"
+                    }),
                     selectedSectorId = _selectedSectorId,
                     generatedAt = snapshot.GeneratedAtUtc.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss"),
                     totalOpenRequests = snapshot.TotalOpenRequests,
@@ -162,11 +168,11 @@ public sealed class MonitorMainForm : Form
 
             _webView.CoreWebView2.PostWebMessageAsJson(payload);
             await _webView.CoreWebView2.ExecuteScriptAsync($"window.renderMonitorBoard?.({payload});");
-            Text = $"CallBell - Monitor | Atualizado {DateTime.Now:HH:mm:ss} | Abertos: {snapshot.TotalOpenRequests}";
+            Text = $"CallBell - Monitor / モニター | Atualizado / 更新 {DateTime.Now:HH:mm:ss} | Abertos / 未対応: {snapshot.TotalOpenRequests}";
         }
         catch (Exception ex)
         {
-            Text = $"CallBell - Monitor | {ex.Message}";
+            Text = $"CallBell - Monitor / モニター | {ex.Message}";
         }
     }
 

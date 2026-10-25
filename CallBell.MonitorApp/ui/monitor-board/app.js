@@ -32,8 +32,8 @@ function renderBoard(data) {
     body.className = "board-body empty-state";
     body.innerHTML = `
       <div class="empty-card">
-        <h2>Nenhuma solicitacao aberta</h2>
-        <p>Assim que chegar um novo chamado, o painel atualiza automaticamente.</p>
+        <h2>Nenhuma solicitação aberta / 未対応の依頼はありません</h2>
+        <p>O painel atualiza automaticamente. / 新しい依頼は自動的に表示されます。</p>
       </div>`;
     return;
   }
@@ -75,12 +75,18 @@ function renderCard(item, isBig) {
   const reasonJp = item.machineCode
     ? `${escapeHtml(item.machineCode)} ${escapeHtml(item.reasonNameJp || "-")}`
     : escapeHtml(item.reasonNameJp || "-");
+  const areaPt = escapeHtml(item.workAreaNamePt || "-");
+  const areaJp = escapeHtml(item.workAreaNameJp || "-");
+  const sectorPt = escapeHtml(item.sectorNamePt || "-");
+  const sectorJp = escapeHtml(item.sectorNameJp || "-");
+  const longArea = String(item.workAreaNamePt || "").length > 16;
+  const longReason = String(item.reasonNamePt || "").length > 22;
 
   return `
-    <article class="request-card ${isBig ? "big" : "small"}">
+    <article class="request-card ${isBig ? "big" : "small"}${longArea ? " has-long-area" : ""}${longReason ? " has-long-reason" : ""}">
       <div class="area-strip">
-        <h2>${escapeHtml(item.workAreaNamePt || "-")}</h2>
-        <p>${escapeHtml(item.sectorNamePt || "-")} / ${escapeHtml(item.workAreaNameJp || "-")}</p>
+        <h2>${areaPt}</h2>
+        <p>${sectorPt} / ${sectorJp} · ${areaJp}</p>
       </div>
       <div class="reason-strip">
         <div class="reason-main">
