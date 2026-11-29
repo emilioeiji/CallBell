@@ -426,7 +426,7 @@ public sealed class RequestRepository
 
         if (requiresMachine && machineId is null)
         {
-            throw new InvalidOperationException("Este motivo exige selecao de maquina.");
+            throw new InvalidOperationException("Selecione a máquina para este motivo. / この理由では機械を選択してください。");
         }
 
         return new RequestSnapshot

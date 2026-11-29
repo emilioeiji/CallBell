@@ -1,4 +1,5 @@
 :root {
+  font-size: clamp(14px, 0.833333vw, 36px);
   --bg: #050816;
   --panel: #0f172a;
   --panel-soft: #111c34;
@@ -79,7 +80,7 @@ h1 {
 .sector-picker {
   display: grid;
   gap: 6px;
-  min-width: min(22vw, 340px);
+  min-width: min(22vw, 21.25rem);
 }
 
 .sector-picker label {
@@ -88,7 +89,7 @@ h1 {
 }
 
 .sector-picker select {
-  height: 40px;
+  height: 2.5rem;
   border-radius: 12px;
   border: 1px solid rgba(191, 219, 254, 0.14);
   background: rgba(15, 23, 42, 0.72);
@@ -139,7 +140,12 @@ h1 {
   min-width: 0;
 }
 
+.board-layout > .big:only-child {
+  grid-column: 1 / -1;
+}
+
 .right-stack {
+  grid-auto-rows: 1fr;
   display: grid;
   gap: min(1.8vh, 18px);
 }
@@ -156,16 +162,24 @@ h1 {
 
 .request-card.big {
   min-height: 100%;
-  grid-template-rows: 54% 46%;
+  grid-template-rows: minmax(min-content, 2fr) minmax(min-content, 1fr);
 }
 
 .request-card.small {
-  grid-template-rows: 40% 60%;
+  grid-template-rows: minmax(min-content, 1.35fr) minmax(min-content, 1fr);
+}
+
+.right-stack .small :is(.area-strip, .reason-strip) {
+  padding: 1vh 1.25vw;
+}
+
+.small .reason-meta {
+  margin-top: 0.35rem;
 }
 
 .area-strip,
 .reason-strip {
-  padding: min(2.2vh, 24px) min(2.3vw, 28px);
+  padding: 1.6vh 1.8vw;
 }
 
 .area-strip {
@@ -188,7 +202,7 @@ h1 {
 
 .area-strip h2 {
   margin: 0;
-  font-size: clamp(3.8rem, 5.5vw, 7.8rem);
+  font-size: clamp(4rem, 8.5vw, 11rem);
   line-height: 1;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -203,7 +217,7 @@ h1 {
 }
 
 .request-card.small .area-strip h2 {
-  font-size: clamp(2.4rem, 3.6vw, 4.8rem);
+  font-size: clamp(2.4rem, 3.9vw, 5rem);
 }
 
 .request-card.small .area-strip p {
@@ -211,12 +225,22 @@ h1 {
 }
 
 .request-card.has-long-area .area-strip h2 {
-  font-size: clamp(2.8rem, 4.5vw, 6.2rem);
+  font-size: clamp(2.8rem, 5.4vw, 7rem);
   line-height: 1.04;
 }
 
 .request-card.small.has-long-area .area-strip h2 {
-  font-size: clamp(2.15rem, 3.2vw, 4rem);
+  font-size: clamp(2rem, 2.85vw, 3.6rem);
+}
+
+.area-jp {
+  font-size: clamp(1.8rem, 3.4vw, 4.5rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.small .area-jp {
+  font-size: clamp(1.25rem, 1.8vw, 2.4rem);
 }
 
 .reason-main {
@@ -225,7 +249,7 @@ h1 {
 }
 
 .reason-pt {
-  font-size: clamp(1.9rem, 3vw, 4rem);
+  font-size: clamp(1.8rem, 2.25vw, 3rem);
   font-weight: 700;
   line-height: 1.02;
   overflow-wrap: anywhere;
@@ -233,14 +257,14 @@ h1 {
 }
 
 .reason-jp {
-  font-size: clamp(1.25rem, 1.8vw, 2.2rem);
+  font-size: clamp(1.35rem, 1.65vw, 2.2rem);
   color: rgba(255, 255, 255, 0.84);
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
 .request-card.small .reason-pt {
-  font-size: clamp(1.55rem, 2.2vw, 2.8rem);
+  font-size: clamp(1.4rem, 1.65vw, 2.2rem);
 }
 
 .request-card.small .reason-jp {
@@ -248,12 +272,12 @@ h1 {
 }
 
 .request-card.has-long-reason .reason-pt {
-  font-size: clamp(1.6rem, 2.4vw, 3rem);
+  font-size: clamp(1.55rem, 2vw, 2.7rem);
   line-height: 1.08;
 }
 
 .request-card.small.has-long-reason .reason-pt {
-  font-size: clamp(1.3rem, 1.8vw, 2.2rem);
+  font-size: clamp(1.3rem, 1.5vw, 2rem);
 }
 
 .reason-meta {
@@ -270,6 +294,11 @@ h1 {
   display: block;
   color: #fb923c;
   font-size: clamp(0.92rem, 1vw, 1.12rem);
+}
+
+.reason-meta .elapsed {
+  color: #f87171;
+  font-variant-numeric: tabular-nums;
 }
 
 .empty-state {

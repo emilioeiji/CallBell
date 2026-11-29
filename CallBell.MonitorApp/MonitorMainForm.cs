@@ -161,7 +161,8 @@ public sealed class MonitorMainForm : Form
                         machineNamePt = card.MachineNamePt ?? string.Empty,
                         machineNameJp = card.MachineNameJp ?? string.Empty,
                         requestedByFjCode = card.RequestedByFjCode,
-                        requestedAt = card.RequestedAtUtc.LocalDateTime.ToString("HH:mm")
+                        requestedAt = card.RequestedAtUtc.LocalDateTime.ToString("HH:mm"),
+                        openMinutes = Math.Max(0, (long)(snapshot.GeneratedAtUtc - card.RequestedAtUtc).TotalMinutes)
                     })
                 }
             });

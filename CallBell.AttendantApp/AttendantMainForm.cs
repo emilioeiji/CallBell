@@ -42,6 +42,7 @@ public sealed class AttendantMainForm : Form
 
         Text = "CallBell - Atendimento / 対応";
         StartPosition = FormStartPosition.CenterScreen;
+        WindowState = FormWindowState.Maximized;
         MinimumSize = new Size(720, 600);
         BackColor = Color.FromArgb(243, 246, 250);
         Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point);
@@ -90,13 +91,14 @@ public sealed class AttendantMainForm : Form
         var panel = new Panel
         {
             Dock = DockStyle.Fill,
-            BackColor = Color.FromArgb(15, 23, 42),
+            BackColor = Color.FromArgb(23, 37, 84),
+            Margin = new Padding(0, 0, 0, 8),
             Padding = new Padding(26, 18, 26, 16)
         };
 
         panel.Controls.Add(new Label
         {
-            Text = "Acompanhe solicitações por equipamento e motivo / 設備・理由。Feche com o código do responsável / 社員コード。",
+            Text = "Para fechar um chamado, informe seu código FJ. / 完了するには社員コードを入力してください。",
             Dock = DockStyle.Top,
             Height = 28,
             ForeColor = Color.FromArgb(191, 219, 254),
@@ -117,7 +119,7 @@ public sealed class AttendantMainForm : Form
     private Control BuildFiltersCard()
     {
         var shell = BuildCard();
-        shell.Padding = new Padding(18);
+        shell.Padding = new Padding(12, 8, 12, 8);
 
         _filtersLayout.Dock = DockStyle.Fill;
         _filtersLayout.BackColor = shell.BackColor;
@@ -147,8 +149,11 @@ public sealed class AttendantMainForm : Form
         _lblSummary.TextAlign = ContentAlignment.MiddleLeft;
         _lblSummary.Text = "Carregando solicitações / 読み込み中...";
 
-        _sectorFilter = BuildField("Setor / 部門", "Filtra a fila / 対応キューを絞り込み", _cboSector);
-        _refreshFilter = BuildField("Ação / 操作", "Atualização manual / 手動更新", _btnRefresh);
+        _sectorFilter = BuildField("Filtrar por setor / 部門で絞り込み", _cboSector);
+        _refreshFilter = _btnRefresh;
+        _btnRefresh.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+        _btnRefresh.Dock = DockStyle.None;
+        _btnRefresh.Margin = new Padding(8, 0, 14, 5);
         _summaryPanel = BuildSummaryPanel();
 
         return shell;
@@ -159,7 +164,8 @@ public sealed class AttendantMainForm : Form
         var panel = new Panel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(8, 2, 8, 2)
+            BackColor = Color.FromArgb(239, 246, 255),
+            Padding = new Padding(12, 4, 12, 4)
         };
 
         panel.Controls.Add(_lblSummary);
@@ -178,7 +184,7 @@ public sealed class AttendantMainForm : Form
     private Control BuildGridCard()
     {
         var shell = BuildCard();
-        shell.Padding = new Padding(14);
+        shell.Padding = new Padding(16, 4, 16, 16);
 
         _grid.Dock = DockStyle.Fill;
         _grid.BackgroundColor = Color.White;
@@ -194,8 +200,14 @@ public sealed class AttendantMainForm : Form
         _grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(15, 23, 42);
         _grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
         _grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold, GraphicsUnit.Point);
-        _grid.ColumnHeadersHeight = 42;
-        _grid.RowTemplate.Height = 38;
+        _grid.ColumnHeadersHeight = 46;
+        _grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = _grid.ColumnHeadersDefaultCellStyle.BackColor;
+        _grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.White;
+        _grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+        _grid.DefaultCellStyle.Font = new Font("Segoe UI", 11F);
+        _grid.DefaultCellStyle.Padding = new Padding(5, 2, 5, 2);
+        _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        _grid.RowTemplate.Height = 50;
         _grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(248, 250, 252);
         _grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(219, 234, 254);
         _grid.DefaultCellStyle.SelectionForeColor = Color.FromArgb(15, 23, 42);
@@ -203,19 +215,40 @@ public sealed class AttendantMainForm : Form
         _grid.CellContentClick += GridCellContentClick;
         _grid.CellFormatting += GridCellFormatting;
 
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Ticket", DataPropertyName = nameof(AssistanceRequest.TicketNumber), Width = 160 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Setor / 部門", DataPropertyName = nameof(AssistanceRequest.SectorNamePt), Width = 120 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Local / 場所", DataPropertyName = nameof(AssistanceRequest.WorkAreaNamePt), Width = 120 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Equip. / 設備", DataPropertyName = nameof(AssistanceRequest.EquipmentNamePt), Width = 145 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Motivo / 理由", DataPropertyName = nameof(AssistanceRequest.ReasonNamePt), Width = 190 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Máquina / 機械", DataPropertyName = nameof(AssistanceRequest.MachineCode), Width = 120 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Solicitante / 申請者情報", DataPropertyName = nameof(AssistanceRequest.RequestedByFjCode), Width = 145 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Abertura / 受付", DataPropertyName = nameof(AssistanceRequest.RequestedAtUtc), Width = 150 });
+
+        DataGridViewTextBoxColumn AddColumn(string title, string property, int minimum, int weight)
+        {
+            var column = new DataGridViewTextBoxColumn
+            {
+                HeaderText = title, DataPropertyName = property,
+                MinimumWidth = minimum, FillWeight = weight
+            };
+            _grid.Columns.Add(column);
+            return column;
+        }
+
+        var location = AddColumn("Local / 場所", nameof(AssistanceRequest.WorkAreaNamePt), 110, 14);
+        location.DefaultCellStyle.Font = new Font("Segoe UI Semibold", 12F);
+        AddColumn("Motivo / 理由", nameof(AssistanceRequest.ReasonNamePt), 155, 19);
+        AddColumn("Equipamento / 設備", nameof(AssistanceRequest.EquipmentNamePt), 130, 13);
+        AddColumn("Máquina / 機械", nameof(AssistanceRequest.MachineCode), 105, 9);
+        AddColumn("Setor / 部門", nameof(AssistanceRequest.SectorNamePt), 100, 9);
+        AddColumn("Solicitante / 申請者", nameof(AssistanceRequest.RequestedByFjCode), 116, 10);
+        AddColumn("Abertura / 受付", nameof(AssistanceRequest.RequestedAtUtc), 152, 12);
+        AddColumn("Ticket / 受付番号", nameof(AssistanceRequest.TicketNumber), 192, 16);
         _grid.Columns.Add(new DataGridViewButtonColumn
         {
             HeaderText = "Fechar / 完了",
             Text = "Fechar / 完了",
-            Width = 120,
+            AutoSizeMode = DataGridViewAutoSizeColumnMode.None,
+            Width = 116,
+            FlatStyle = FlatStyle.Flat,
+            DefaultCellStyle = new DataGridViewCellStyle
+            {
+                BackColor = Color.FromArgb(219, 234, 254),
+                ForeColor = Color.FromArgb(30, 64, 175),
+                Padding = new Padding(5)
+            },
             UseColumnTextForButtonValue = true
         });
 
@@ -271,7 +304,7 @@ public sealed class AttendantMainForm : Form
                 .ToList();
 
             _grid.DataSource = orderedRows;
-            _lblSummary.Text = $"{rows.Count} solicitação(ões) em aberto / 未対応 {(sectorId == 0 ? "em todos os setores / 全部門" : "no setor selecionado / 選択部門")}.";
+            _lblSummary.Text = $"Em aberto: {rows.Count}   /   未対応：{rows.Count}件";
         }
         catch (Exception ex)
         {
@@ -344,42 +377,40 @@ public sealed class AttendantMainForm : Form
             return;
         }
 
-        var compact = ClientSize.Width < 900;
-        var filterControls = new[] { _sectorFilter, _refreshFilter, _summaryPanel };
+        var compact = ClientSize.Width < LogicalToDeviceUnits(1000);
+        var columns = compact ? 2 : 3;
+        if (_filtersLayout.ColumnCount == columns)
+            return;
 
         _filtersLayout.SuspendLayout();
         _filtersLayout.Controls.Clear();
         _filtersLayout.ColumnStyles.Clear();
         _filtersLayout.RowStyles.Clear();
-        _filtersLayout.ColumnCount = compact ? 1 : 3;
-        _filtersLayout.RowCount = compact ? 3 : 1;
-
+        _filtersLayout.ColumnCount = columns;
+        _filtersLayout.RowCount = compact ? 2 : 1;
+        _filtersLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, compact ? 100 : 48));
+        _filtersLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, LogicalToDeviceUnits(165)));
+        _filtersLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        _filtersLayout.Controls.Add(_sectorFilter, 0, 0);
+        _filtersLayout.Controls.Add(_refreshFilter, 1, 0);
         if (compact)
         {
-            _filtersLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            for (var row = 0; row < filterControls.Length; row++)
-            {
-                _filtersLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 84));
-                _filtersLayout.Controls.Add(filterControls[row], 0, row);
-            }
-            _rootLayout.RowStyles[1].Height = 290;
+            _filtersLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(64)));
+            _filtersLayout.Controls.Add(_summaryPanel, 0, 1);
+            _filtersLayout.SetColumnSpan(_summaryPanel, 2);
         }
         else
         {
-            _filtersLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28));
-            _filtersLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 18));
-            _filtersLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 54));
-            for (var column = 0; column < filterControls.Length; column++)
-            {
-                _filtersLayout.Controls.Add(filterControls[column], column, 0);
-            }
-            _rootLayout.RowStyles[1].Height = 132;
+            _filtersLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52));
+            _filtersLayout.SetColumnSpan(_summaryPanel, 1);
+            _filtersLayout.Controls.Add(_summaryPanel, 2, 0);
         }
-
+        _rootLayout.RowStyles[1].Height = LogicalToDeviceUnits(compact ? 156 : 92);
+        _grid.Columns[_grid.Columns.Count - 1].DisplayIndex = compact ? 0 : _grid.Columns.Count - 1;
         _filtersLayout.ResumeLayout();
     }
 
-    private static Control BuildField(string title, string description, Control control)
+    private static Control BuildField(string title, Control control)
     {
         var panel = new Panel
         {
@@ -388,15 +419,6 @@ public sealed class AttendantMainForm : Form
         };
 
         panel.Controls.Add(control);
-        panel.Controls.Add(new Label
-        {
-            Text = description,
-            Dock = DockStyle.Top,
-            Height = 22,
-            AutoEllipsis = true,
-            TextAlign = ContentAlignment.MiddleLeft,
-            ForeColor = Color.FromArgb(100, 116, 139)
-        });
         panel.Controls.Add(new Label
         {
             Text = title,

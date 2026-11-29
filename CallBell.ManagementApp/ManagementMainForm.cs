@@ -69,9 +69,9 @@ public sealed class ManagementMainForm : Form
         _requestRepository = requestRepository;
         _reportRepository = reportRepository;
 
-        Text = "CallBell - Gerenciamento";
+        Text = "CallBell · Gerenciamento / 管理";
         WindowState = FormWindowState.Maximized;
-        MinimumSize = new Size(1320, 820);
+        MinimumSize = new Size(960, 640);
         BackColor = Color.FromArgb(241, 245, 249);
         Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point);
 
@@ -117,13 +117,13 @@ public sealed class ManagementMainForm : Form
         var panel = new Panel
         {
             Dock = DockStyle.Fill,
-            BackColor = Color.FromArgb(15, 23, 42),
+            BackColor = Color.FromArgb(23, 37, 84),
             Padding = new Padding(28, 18, 28, 16)
         };
 
         panel.Controls.Add(new Label
         {
-            Text = "Cadastre parametros do CallBell, acompanhe o historico das solicitacoes e gere leituras gerenciais por setor.",
+            Text = "CallBell",
             Dock = DockStyle.Top,
             Height = 28,
             ForeColor = Color.FromArgb(191, 219, 254),
@@ -131,7 +131,7 @@ public sealed class ManagementMainForm : Form
         });
         panel.Controls.Add(new Label
         {
-            Text = "CallBell Management",
+            Text = "Gerenciamento / 管理",
             Dock = DockStyle.Top,
             Height = 38,
             ForeColor = Color.White,
@@ -143,7 +143,7 @@ public sealed class ManagementMainForm : Form
 
     private TabPage BuildRequestsTab()
     {
-        var page = new TabPage("Chamados");
+        var page = new TabPage("Chamados / 依頼履歴");
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -172,22 +172,18 @@ public sealed class ManagementMainForm : Form
         var filterPanel = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 6,
+            ColumnCount = 5,
             BackColor = Color.White,
             Padding = new Padding(16)
         };
         for (var index = 0; index < 5; index++)
-        {
-            filterPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 17));
-        }
-        filterPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 15));
+            filterPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, index == 0 ? 28 : 18));
 
-        filterPanel.Controls.Add(BuildField("Setor", _cboRequestsSector), 0, 0);
-        filterPanel.Controls.Add(BuildField("Status", _cboRequestsStatus), 1, 0);
-        filterPanel.Controls.Add(BuildField("De", _dtpRequestsFrom), 2, 0);
-        filterPanel.Controls.Add(BuildField("Ate", _dtpRequestsTo), 3, 0);
-        filterPanel.Controls.Add(BuildField("Acao", BuildActionButton("Atualizar lista", async () => await RefreshRequestsAsync(), Color.FromArgb(37, 99, 235))), 4, 0);
-        filterPanel.Controls.Add(BuildField("Leitura", BuildInfoLabel("Consulta historica com setor, equipamento, motivo e tempo de atendimento.")), 5, 0);
+        filterPanel.Controls.Add(BuildField("Setor / 部門", _cboRequestsSector), 0, 0);
+        filterPanel.Controls.Add(BuildField("Status / 状態", _cboRequestsStatus), 1, 0);
+        filterPanel.Controls.Add(BuildField("De / 開始日", _dtpRequestsFrom), 2, 0);
+        filterPanel.Controls.Add(BuildField("Até / 終了日", _dtpRequestsTo), 3, 0);
+        filterPanel.Controls.Add(BuildField("Ação / 操作", BuildActionButton("Atualizar / 更新", async () => await RefreshRequestsAsync(), Color.FromArgb(37, 99, 235))), 4, 0);
 
         ConfigureRequestsGrid();
         root.Controls.Add(filterPanel, 0, 0);
@@ -197,11 +193,12 @@ public sealed class ManagementMainForm : Form
 
     private TabPage BuildParametersTab()
     {
-        var page = new TabPage("Parametros");
+        var page = new TabPage("Parâmetros / 設定");
         var tabs = new TabControl
         {
             Dock = DockStyle.Fill,
-            Padding = new Point(16, 8)
+            Multiline = true,
+            Padding = new Point(12, 7)
         };
 
         ConfigureSectorGrid();
@@ -211,12 +208,12 @@ public sealed class ManagementMainForm : Form
         ConfigureReasonGrid();
         ConfigureEquipmentReasonMappingGrid();
 
-        tabs.TabPages.Add(BuildParameterPage("Setores", _sectorsGrid, async () => await SaveSectorsAsync(), "Cadastre os setores que existirao no sistema. Preencha codigo, nome e deixe ativo o que estiver em uso."));
-        tabs.TabPages.Add(BuildParameterPage("Locais / Areas", _areasGrid, async () => await SaveAreasAsync(), "Cadastre os locais de atendimento escolhendo primeiro o setor correspondente."));
-        tabs.TabPages.Add(BuildParameterPage("Equipamentos", _equipmentsGrid, async () => await SaveEquipmentsAsync(), "Cadastre os equipamentos por setor. Eles definem quais motivos o operador podera enxergar."));
-        tabs.TabPages.Add(BuildParameterPage("Maquinas", _machinesGrid, async () => await SaveMachinesAsync(), "Cadastre as maquinas por setor e local para uso apenas nos motivos que exigem essa selecao."));
-        tabs.TabPages.Add(BuildParameterPage("Motivos", _reasonsGrid, async () => await SaveReasonsAsync(), "Cadastre os motivos em portugues e japones e marque se a escolha de maquina sera obrigatoria."));
-        tabs.TabPages.Add(BuildParameterPage("Vinculo Equipamento x Motivo", _equipmentReasonMappingsGrid, async () => await SaveEquipmentReasonMappingsAsync(), "Escolha o equipamento e depois o motivo permitido. Assim o operador vera somente as opcoes corretas."));
+        tabs.TabPages.Add(BuildParameterPage("Setores / 部門", _sectorsGrid, async () => await SaveSectorsAsync(), "Cadastre os setores que existirao no sistema. Preencha codigo, nome e deixe ativo o que estiver em uso."));
+        tabs.TabPages.Add(BuildParameterPage("Locais / 場所", _areasGrid, async () => await SaveAreasAsync(), "Cadastre os locais de atendimento escolhendo primeiro o setor correspondente."));
+        tabs.TabPages.Add(BuildParameterPage("Equipamentos / 設備", _equipmentsGrid, async () => await SaveEquipmentsAsync(), "Cadastre os equipamentos por setor. Eles definem quais motivos o operador podera enxergar."));
+        tabs.TabPages.Add(BuildParameterPage("Máquinas / 機械", _machinesGrid, async () => await SaveMachinesAsync(), "Cadastre as maquinas por setor e local para uso apenas nos motivos que exigem essa selecao."));
+        tabs.TabPages.Add(BuildParameterPage("Motivos / 理由", _reasonsGrid, async () => await SaveReasonsAsync(), "Cadastre os motivos em portugues e japones e marque se a escolha de maquina sera obrigatoria."));
+        tabs.TabPages.Add(BuildParameterPage("Equipamento × motivo / 対応表", _equipmentReasonMappingsGrid, async () => await SaveEquipmentReasonMappingsAsync(), "Escolha o equipamento e depois o motivo permitido. Assim o operador vera somente as opcoes corretas."));
 
         page.Controls.Add(tabs);
         return page;
@@ -224,7 +221,7 @@ public sealed class ManagementMainForm : Form
 
     private TabPage BuildReportsTab()
     {
-        var page = new TabPage("Relatorios");
+        var page = new TabPage("Relatórios / レポート");
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -232,11 +229,17 @@ public sealed class ManagementMainForm : Form
             Padding = new Padding(12)
         };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 104));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 126));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 280));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 46));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 54));
         page.Controls.Add(root);
 
+        var viewport = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        page.Controls.Add(viewport);
+        root.Dock = DockStyle.Top;
+        viewport.Controls.Add(root);
+        void FitReportHeight() => root.Height = Math.Max(root.MinimumSize.Height, viewport.ClientSize.Height);
+        viewport.ClientSizeChanged += (_, _) => FitReportHeight();
         _dtpReportsFrom.Format = DateTimePickerFormat.Short;
         _dtpReportsTo.Format = DateTimePickerFormat.Short;
         _dtpReportsFrom.Value = DateTime.Today.AddDays(-7);
@@ -251,21 +254,43 @@ public sealed class ManagementMainForm : Form
             BackColor = Color.White,
             Padding = new Padding(16)
         };
-        for (var index = 0; index < 5; index++)
-        {
-            filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16));
-        }
-        filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20));
 
-        filters.Controls.Add(BuildField("Setor", _cboReportsSector), 0, 0);
-        filters.Controls.Add(BuildField("Turno", _cboReportsShift), 1, 0);
-        filters.Controls.Add(BuildField("Motivo", _cboReportsReason), 2, 0);
-        filters.Controls.Add(BuildField("De", _dtpReportsFrom), 3, 0);
-        filters.Controls.Add(BuildField("Ate", _dtpReportsTo), 4, 0);
-        filters.Controls.Add(BuildField("Acoes", BuildReportActionsPanel()), 5, 0);
+        filters.Controls.Add(BuildField("Setor / 部門", _cboReportsSector), 0, 0);
+        filters.Controls.Add(BuildField("Turno / 勤務帯", _cboReportsShift), 1, 0);
+        filters.Controls.Add(BuildField("Motivo / 理由", _cboReportsReason), 2, 0);
+        filters.Controls.Add(BuildField("De / 開始日", _dtpReportsFrom), 3, 0);
+        filters.Controls.Add(BuildField("Até / 終了日", _dtpReportsTo), 4, 0);
+        filters.Controls.Add(BuildField("Ações / 操作", BuildReportActionsPanel()), 5, 0);
+
+        var filterFields = filters.Controls.Cast<Control>().ToArray();
+        void ArrangeReportFilters()
+        {
+            var compact = filters.ClientSize.Width < LogicalToDeviceUnits(1400);
+            var columns = compact ? 3 : 6;
+            if (filters.ColumnStyles.Count == columns)
+                return;
+
+            filters.SuspendLayout();
+            filters.ColumnCount = columns;
+            filters.RowCount = compact ? 2 : 1;
+            filters.ColumnStyles.Clear();
+            for (var i = 0; i < columns; i++)
+                filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, i == columns - 1 ? 28 : 72f / (columns - 1)));
+            for (var i = 0; i < filterFields.Length; i++)
+                filters.SetCellPosition(filterFields[i], new TableLayoutPanelCellPosition(i % columns, i / columns));
+
+            root.RowStyles[0].Height = LogicalToDeviceUnits(compact ? 170 : 104);
+            root.MinimumSize = new Size(0, LogicalToDeviceUnits(compact ? 760 : 660));
+            FitReportHeight();
+            filters.ResumeLayout();
+        }
+        filters.SizeChanged += (_, _) => ArrangeReportFilters();
+        ArrangeReportFilters();
 
         var cards = new TableLayoutPanel
         {
+            AutoSize = true,
+            RowCount = 1,
             Dock = DockStyle.Fill,
             ColumnCount = 4,
             BackColor = BackColor
@@ -275,26 +300,29 @@ public sealed class ManagementMainForm : Form
             cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
         }
 
-        cards.Controls.Add(BuildMetricCard("Total", _lblTotal, Color.FromArgb(37, 99, 235)), 0, 0);
-        cards.Controls.Add(BuildMetricCard("Abertos", _lblOpen, Color.FromArgb(234, 88, 12)), 1, 0);
-        cards.Controls.Add(BuildMetricCard("Fechados", _lblClosed, Color.FromArgb(22, 163, 74)), 2, 0);
-        cards.Controls.Add(BuildMetricCard("Media (min)", _lblAverage, Color.FromArgb(14, 116, 144)), 3, 0);
+        cards.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        cards.Controls.Add(BuildMetricCard("Total / 合計", _lblTotal, Color.FromArgb(37, 99, 235)), 0, 0);
+        cards.Controls.Add(BuildMetricCard("Abertos / 未対応", _lblOpen, Color.FromArgb(234, 88, 12)), 1, 0);
+        cards.Controls.Add(BuildMetricCard("Fechados / 完了", _lblClosed, Color.FromArgb(22, 163, 74)), 2, 0);
+        cards.Controls.Add(BuildMetricCard("Média (min) / 平均（分）", _lblAverage, Color.FromArgb(14, 116, 144)), 3, 0);
 
         ConfigureBarChartPanel(_shiftChartPanel);
         ConfigureBarChartPanel(_reasonChartPanel);
         ConfigureSimpleGrid(_reasonReportGrid);
         ConfigureSimpleGrid(_dailyReportGrid);
-        _reasonReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Motivo PT", DataPropertyName = nameof(ReasonSummary.ReasonNamePt), Width = 200 });
-        _reasonReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Motivo JP", DataPropertyName = nameof(ReasonSummary.ReasonNameJp), Width = 180 });
-        _reasonReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Qtde", DataPropertyName = nameof(ReasonSummary.TotalRequests), Width = 80 });
-        _reasonReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Media min", DataPropertyName = nameof(ReasonSummary.AverageCloseMinutes), Width = 90 });
+        _reasonReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Motivo PT", DataPropertyName = nameof(ReasonSummary.ReasonNamePt), MinimumWidth = 200, FillWeight = 200 });
+        _reasonReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Motivo JP", DataPropertyName = nameof(ReasonSummary.ReasonNameJp), MinimumWidth = 180, FillWeight = 180 });
+        _reasonReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Qtde", DataPropertyName = nameof(ReasonSummary.TotalRequests), MinimumWidth = 80, FillWeight = 80 });
+        _reasonReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Média (min)", DataPropertyName = nameof(ReasonSummary.AverageCloseMinutes),
+            MinimumWidth = 90, FillWeight = 90, DefaultCellStyle = new DataGridViewCellStyle { Format = "0.0" } });
 
-        _dailyReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Dia do turno", DataPropertyName = nameof(DailySummary.DayLabel), Width = 130 });
-        _dailyReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Total", DataPropertyName = nameof(DailySummary.TotalRequests), Width = 80 });
-        _dailyReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Fechados", DataPropertyName = nameof(DailySummary.ClosedRequests), Width = 90 });
-        _dailyReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Media min", DataPropertyName = nameof(DailySummary.AverageCloseMinutes), Width = 90 });
-        _dailyReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Turno noite", DataPropertyName = nameof(DailySummary.NightShiftRequests), Width = 95 });
-        _dailyReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Turno dia", DataPropertyName = nameof(DailySummary.DayShiftRequests), Width = 90 });
+        _dailyReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Dia do turno", DataPropertyName = nameof(DailySummary.DayLabel), MinimumWidth = 130, FillWeight = 130 });
+        _dailyReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Total / 合計", DataPropertyName = nameof(DailySummary.TotalRequests), MinimumWidth = 80, FillWeight = 80 });
+        _dailyReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Fechados / 完了", DataPropertyName = nameof(DailySummary.ClosedRequests), MinimumWidth = 90, FillWeight = 90 });
+        _dailyReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Média (min)", DataPropertyName = nameof(DailySummary.AverageCloseMinutes),
+            MinimumWidth = 90, FillWeight = 90, DefaultCellStyle = new DataGridViewCellStyle { Format = "0.0" } });
+        _dailyReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Turno noite", DataPropertyName = nameof(DailySummary.NightShiftRequests), MinimumWidth = 95, FillWeight = 95 });
+        _dailyReportGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Turno dia", DataPropertyName = nameof(DailySummary.DayShiftRequests), MinimumWidth = 90, FillWeight = 90 });
 
         var charts = new TableLayoutPanel
         {
@@ -304,8 +332,8 @@ public sealed class ManagementMainForm : Form
         };
         charts.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40));
         charts.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 60));
-        charts.Controls.Add(BuildChartPanel("Chamados por turno", _shiftChartPanel), 0, 0);
-        charts.Controls.Add(BuildChartPanel("Motivos mais chamados", _reasonChartPanel), 1, 0);
+        charts.Controls.Add(BuildChartPanel("Chamados por turno / 勤務帯別件数", _shiftChartPanel), 0, 0);
+        charts.Controls.Add(BuildChartPanel("Chamados por motivo / 理由別件数", _reasonChartPanel), 1, 0);
 
         var grids = new TableLayoutPanel
         {
@@ -314,8 +342,8 @@ public sealed class ManagementMainForm : Form
         };
         grids.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52));
         grids.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48));
-        grids.Controls.Add(BuildGridPanel("Motivos mais chamados", _reasonReportGrid), 0, 0);
-        grids.Controls.Add(BuildGridPanel("Resumo diario", _dailyReportGrid), 1, 0);
+        grids.Controls.Add(BuildGridPanel("Chamados por motivo / 理由別件数", _reasonReportGrid), 0, 0);
+        grids.Controls.Add(BuildGridPanel("Resumo diário / 日別集計", _dailyReportGrid), 1, 0);
 
         root.Controls.Add(filters, 0, 0);
         root.Controls.Add(cards, 0, 1);
@@ -770,29 +798,29 @@ public sealed class ManagementMainForm : Form
     private void ConfigureRequestsGrid()
     {
         ConfigureSimpleGrid(_requestsGrid);
-        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Ticket", DataPropertyName = nameof(AssistanceRequest.TicketNumber), Width = 170 });
-        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Status", DataPropertyName = nameof(AssistanceRequest.Status), Width = 90 });
-        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Setor", DataPropertyName = nameof(AssistanceRequest.SectorNamePt), Width = 110 });
-        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Area", DataPropertyName = nameof(AssistanceRequest.WorkAreaNamePt), Width = 110 });
-        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Equipamento", DataPropertyName = nameof(AssistanceRequest.EquipmentNamePt), Width = 140 });
-        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Motivo", DataPropertyName = nameof(AssistanceRequest.ReasonNamePt), Width = 180 });
-        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Maquina", DataPropertyName = nameof(AssistanceRequest.MachineCode), Width = 110 });
-        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Operador", DataPropertyName = nameof(AssistanceRequest.RequestedByFjCode), Width = 100 });
-        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Abertura", DataPropertyName = nameof(AssistanceRequest.RequestedAtUtc), Width = 150 });
-        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Fechado por", DataPropertyName = nameof(AssistanceRequest.ClosedByFjCode), Width = 110 });
-        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Fechamento", DataPropertyName = nameof(AssistanceRequest.ClosedAtUtc), Width = 150 });
-        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Tempo min", DataPropertyName = nameof(AssistanceRequest.ElapsedMinutes), Width = 80 });
+        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Ticket", DataPropertyName = nameof(AssistanceRequest.TicketNumber), MinimumWidth = 170, FillWeight = 170 });
+        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Status / 状態", DataPropertyName = nameof(AssistanceRequest.Status), MinimumWidth = 90, FillWeight = 90 });
+        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Setor / 部門", DataPropertyName = nameof(AssistanceRequest.SectorNamePt), MinimumWidth = 110, FillWeight = 110 });
+        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Local / 場所", DataPropertyName = nameof(AssistanceRequest.WorkAreaNamePt), MinimumWidth = 110, FillWeight = 110 });
+        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Equipamento / 設備", DataPropertyName = nameof(AssistanceRequest.EquipmentNamePt), MinimumWidth = 140, FillWeight = 140 });
+        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Motivo / 理由", DataPropertyName = nameof(AssistanceRequest.ReasonNamePt), MinimumWidth = 180, FillWeight = 180 });
+        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Máquina / 機械", DataPropertyName = nameof(AssistanceRequest.MachineCode), MinimumWidth = 110, FillWeight = 110 });
+        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Operador", DataPropertyName = nameof(AssistanceRequest.RequestedByFjCode), MinimumWidth = 100, FillWeight = 100 });
+        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Abertura", DataPropertyName = nameof(AssistanceRequest.RequestedAtUtc), MinimumWidth = 150, FillWeight = 150 });
+        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Fechado por", DataPropertyName = nameof(AssistanceRequest.ClosedByFjCode), MinimumWidth = 110, FillWeight = 110 });
+        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Fechamento", DataPropertyName = nameof(AssistanceRequest.ClosedAtUtc), MinimumWidth = 150, FillWeight = 150 });
+        _requestsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Tempo min", DataPropertyName = nameof(AssistanceRequest.ElapsedMinutes), MinimumWidth = 80, FillWeight = 80 });
         _requestsGrid.CellFormatting += RequestsGridCellFormatting;
     }
 
     private void ConfigureSectorGrid()
     {
         ConfigureMasterGrid(_sectorsGrid);
-        _sectorsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Codigo do setor", DataPropertyName = nameof(Sector.Code), Width = 170 });
-        _sectorsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome em portugues", DataPropertyName = nameof(Sector.NamePt), Width = 220 });
-        _sectorsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome em japones", DataPropertyName = nameof(Sector.NameJp), Width = 220 });
-        _sectorsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Ordem na lista", DataPropertyName = nameof(Sector.SortOrder), Width = 110 });
-        _sectorsGrid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "Ativo", DataPropertyName = nameof(Sector.IsActive), Width = 90 });
+        _sectorsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Código / 部門コード", DataPropertyName = nameof(Sector.Code), MinimumWidth = 170, FillWeight = 170 });
+        _sectorsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome PT / ポルトガル語名", DataPropertyName = nameof(Sector.NamePt), MinimumWidth = 220, FillWeight = 220 });
+        _sectorsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome JP / 日本語名", DataPropertyName = nameof(Sector.NameJp), MinimumWidth = 220, FillWeight = 220 });
+        _sectorsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Ordem / 順序", DataPropertyName = nameof(Sector.SortOrder), MinimumWidth = 110, FillWeight = 110 });
+        _sectorsGrid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "Ativo / 有効", DataPropertyName = nameof(Sector.IsActive), MinimumWidth = 90, FillWeight = 90 });
     }
 
     private void ConfigureAreaGrid()
@@ -803,15 +831,16 @@ public sealed class ManagementMainForm : Form
             e.Row.Cells[_areaSectorColumn.Index].Value = _sectorLookupOptions.FirstOrDefault()?.Id ?? 0;
             e.Row.Cells[5].Value = true;
         };
-        _areaSectorColumn.HeaderText = "Setor";
+        _areaSectorColumn.HeaderText = "Setor / 部門";
         _areaSectorColumn.DataPropertyName = nameof(WorkArea.SectorId);
-        _areaSectorColumn.Width = 220;
+        _areaSectorColumn.MinimumWidth = 220;
+        _areaSectorColumn.FillWeight = 220;
         _areasGrid.Columns.Add(_areaSectorColumn);
-        _areasGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Codigo do local", DataPropertyName = nameof(WorkArea.Code), Width = 150 });
-        _areasGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome em portugues", DataPropertyName = nameof(WorkArea.NamePt), Width = 220 });
-        _areasGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome em japones", DataPropertyName = nameof(WorkArea.NameJp), Width = 220 });
-        _areasGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Ordem na lista", DataPropertyName = nameof(WorkArea.SortOrder), Width = 110 });
-        _areasGrid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "Ativo", DataPropertyName = nameof(WorkArea.IsActive), Width = 90 });
+        _areasGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Código / 場所コード", DataPropertyName = nameof(WorkArea.Code), MinimumWidth = 150, FillWeight = 150 });
+        _areasGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome PT / ポルトガル語名", DataPropertyName = nameof(WorkArea.NamePt), MinimumWidth = 220, FillWeight = 220 });
+        _areasGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome JP / 日本語名", DataPropertyName = nameof(WorkArea.NameJp), MinimumWidth = 220, FillWeight = 220 });
+        _areasGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Ordem / 順序", DataPropertyName = nameof(WorkArea.SortOrder), MinimumWidth = 110, FillWeight = 110 });
+        _areasGrid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "Ativo / 有効", DataPropertyName = nameof(WorkArea.IsActive), MinimumWidth = 90, FillWeight = 90 });
     }
 
     private void ConfigureEquipmentGrid()
@@ -822,15 +851,16 @@ public sealed class ManagementMainForm : Form
             e.Row.Cells[_equipmentSectorColumn.Index].Value = _sectorLookupOptions.FirstOrDefault()?.Id ?? 0;
             e.Row.Cells[5].Value = true;
         };
-        _equipmentSectorColumn.HeaderText = "Setor";
+        _equipmentSectorColumn.HeaderText = "Setor / 部門";
         _equipmentSectorColumn.DataPropertyName = nameof(Equipment.SectorId);
-        _equipmentSectorColumn.Width = 220;
+        _equipmentSectorColumn.MinimumWidth = 220;
+        _equipmentSectorColumn.FillWeight = 220;
         _equipmentsGrid.Columns.Add(_equipmentSectorColumn);
-        _equipmentsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Codigo do equipamento", DataPropertyName = nameof(Equipment.Code), Width = 170 });
-        _equipmentsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome em portugues", DataPropertyName = nameof(Equipment.NamePt), Width = 220 });
-        _equipmentsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome em japones", DataPropertyName = nameof(Equipment.NameJp), Width = 220 });
-        _equipmentsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Ordem na lista", DataPropertyName = nameof(Equipment.SortOrder), Width = 110 });
-        _equipmentsGrid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "Ativo", DataPropertyName = nameof(Equipment.IsActive), Width = 90 });
+        _equipmentsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Código / 設備コード", DataPropertyName = nameof(Equipment.Code), MinimumWidth = 170, FillWeight = 170 });
+        _equipmentsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome PT / ポルトガル語名", DataPropertyName = nameof(Equipment.NamePt), MinimumWidth = 220, FillWeight = 220 });
+        _equipmentsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome JP / 日本語名", DataPropertyName = nameof(Equipment.NameJp), MinimumWidth = 220, FillWeight = 220 });
+        _equipmentsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Ordem / 順序", DataPropertyName = nameof(Equipment.SortOrder), MinimumWidth = 110, FillWeight = 110 });
+        _equipmentsGrid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "Ativo / 有効", DataPropertyName = nameof(Equipment.IsActive), MinimumWidth = 90, FillWeight = 90 });
     }
 
     private void ConfigureMachineGrid()
@@ -842,31 +872,33 @@ public sealed class ManagementMainForm : Form
             e.Row.Cells[_machineAreaColumn.Index].Value = _areaLookupOptions.FirstOrDefault()?.Id ?? 0;
             e.Row.Cells[6].Value = true;
         };
-        _machineSectorColumn.HeaderText = "Setor";
+        _machineSectorColumn.HeaderText = "Setor / 部門";
         _machineSectorColumn.DataPropertyName = nameof(Machine.SectorId);
-        _machineSectorColumn.Width = 220;
-        _machineAreaColumn.HeaderText = "Local / area";
+        _machineSectorColumn.MinimumWidth = 220;
+        _machineSectorColumn.FillWeight = 220;
+        _machineAreaColumn.HeaderText = "Local / 場所";
         _machineAreaColumn.DataPropertyName = nameof(Machine.WorkAreaId);
-        _machineAreaColumn.Width = 260;
+        _machineAreaColumn.MinimumWidth = 260;
+        _machineAreaColumn.FillWeight = 260;
         _machinesGrid.Columns.Add(_machineSectorColumn);
         _machinesGrid.Columns.Add(_machineAreaColumn);
-        _machinesGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Codigo da maquina", DataPropertyName = nameof(Machine.Code), Width = 170 });
-        _machinesGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome em portugues", DataPropertyName = nameof(Machine.NamePt), Width = 220 });
-        _machinesGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome em japones", DataPropertyName = nameof(Machine.NameJp), Width = 220 });
-        _machinesGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Ordem na lista", DataPropertyName = nameof(Machine.SortOrder), Width = 110 });
-        _machinesGrid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "Ativo", DataPropertyName = nameof(Machine.IsActive), Width = 90 });
+        _machinesGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Código / 機械コード", DataPropertyName = nameof(Machine.Code), MinimumWidth = 170, FillWeight = 170 });
+        _machinesGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome PT / ポルトガル語名", DataPropertyName = nameof(Machine.NamePt), MinimumWidth = 220, FillWeight = 220 });
+        _machinesGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome JP / 日本語名", DataPropertyName = nameof(Machine.NameJp), MinimumWidth = 220, FillWeight = 220 });
+        _machinesGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Ordem / 順序", DataPropertyName = nameof(Machine.SortOrder), MinimumWidth = 110, FillWeight = 110 });
+        _machinesGrid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "Ativo / 有効", DataPropertyName = nameof(Machine.IsActive), MinimumWidth = 90, FillWeight = 90 });
     }
 
     private void ConfigureReasonGrid()
     {
         ConfigureMasterGrid(_reasonsGrid);
         _reasonsGrid.DefaultValuesNeeded += (_, e) => e.Row.Cells[5].Value = true;
-        _reasonsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Codigo do motivo", DataPropertyName = nameof(RequestReason.Code), Width = 170 });
-        _reasonsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome em portugues", DataPropertyName = nameof(RequestReason.NamePt), Width = 220 });
-        _reasonsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome em japones", DataPropertyName = nameof(RequestReason.NameJp), Width = 220 });
-        _reasonsGrid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "Exige maquina", DataPropertyName = nameof(RequestReason.RequiresMachine), Width = 130 });
-        _reasonsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Ordem na lista", DataPropertyName = nameof(RequestReason.SortOrder), Width = 110 });
-        _reasonsGrid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "Ativo", DataPropertyName = nameof(RequestReason.IsActive), Width = 90 });
+        _reasonsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Código / 理由コード", DataPropertyName = nameof(RequestReason.Code), MinimumWidth = 170, FillWeight = 170 });
+        _reasonsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome PT / ポルトガル語名", DataPropertyName = nameof(RequestReason.NamePt), MinimumWidth = 220, FillWeight = 220 });
+        _reasonsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nome JP / 日本語名", DataPropertyName = nameof(RequestReason.NameJp), MinimumWidth = 220, FillWeight = 220 });
+        _reasonsGrid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "Exige máquina / 機械必須", DataPropertyName = nameof(RequestReason.RequiresMachine), MinimumWidth = 130, FillWeight = 130 });
+        _reasonsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Ordem / 順序", DataPropertyName = nameof(RequestReason.SortOrder), MinimumWidth = 110, FillWeight = 110 });
+        _reasonsGrid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "Ativo / 有効", DataPropertyName = nameof(RequestReason.IsActive), MinimumWidth = 90, FillWeight = 90 });
     }
 
     private void ConfigureEquipmentReasonMappingGrid()
@@ -877,12 +909,14 @@ public sealed class ManagementMainForm : Form
             e.Row.Cells[_mappingEquipmentColumn.Index].Value = _equipmentLookupOptions.FirstOrDefault()?.Id ?? 0;
             e.Row.Cells[_mappingReasonColumn.Index].Value = _reasonLookupOptions.FirstOrDefault()?.Id ?? 0;
         };
-        _mappingEquipmentColumn.HeaderText = "Equipamento";
+        _mappingEquipmentColumn.HeaderText = "Equipamento / 設備";
         _mappingEquipmentColumn.DataPropertyName = nameof(EquipmentReasonMapping.EquipmentId);
-        _mappingEquipmentColumn.Width = 340;
-        _mappingReasonColumn.HeaderText = "Motivo permitido";
+        _mappingEquipmentColumn.MinimumWidth = 340;
+        _mappingEquipmentColumn.FillWeight = 340;
+        _mappingReasonColumn.HeaderText = "Motivo permitido / 選択可能な理由";
         _mappingReasonColumn.DataPropertyName = nameof(EquipmentReasonMapping.ReasonId);
-        _mappingReasonColumn.Width = 320;
+        _mappingReasonColumn.MinimumWidth = 320;
+        _mappingReasonColumn.FillWeight = 320;
         _equipmentReasonMappingsGrid.Columns.Add(_mappingEquipmentColumn);
         _equipmentReasonMappingsGrid.Columns.Add(_mappingReasonColumn);
     }
@@ -931,11 +965,11 @@ public sealed class ManagementMainForm : Form
         var header = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 72,
+            Height = description is null ? 38 : 76,
             ColumnCount = 2
         };
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 72));
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, onSave is null ? 0 : 180));
 
         var titlePanel = new Panel { Dock = DockStyle.Fill };
         titlePanel.Controls.Add(new Label
@@ -960,7 +994,7 @@ public sealed class ManagementMainForm : Form
         header.Controls.Add(titlePanel, 0, 0);
         if (onSave is not null)
         {
-            header.Controls.Add(BuildActionButton("Salvar alteracoes", onSave, Color.FromArgb(22, 163, 74)), 1, 0);
+            header.Controls.Add(BuildActionButton("Salvar / 保存", onSave, Color.FromArgb(30, 64, 175)), 1, 0);
         }
 
         grid.Dock = DockStyle.Fill;
@@ -994,48 +1028,41 @@ public sealed class ManagementMainForm : Form
 
     private Control BuildReportActionsPanel()
     {
-        var panel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            AutoSize = false,
-            Height = 44,
-            Margin = new Padding(0)
-        };
-
-        panel.Controls.Add(BuildActionButton("Gerar resumo", async () => await RefreshReportsAsync(), Color.FromArgb(14, 116, 144), 138));
-        panel.Controls.Add(BuildActionButton("Exportar CSV", ExportReportCsvAsync, Color.FromArgb(51, 65, 85), 126));
+        var panel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Margin = Padding.Empty };
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        panel.Controls.Add(BuildActionButton("Gerar / 集計", RefreshReportsAsync, Color.FromArgb(30, 64, 175)), 0, 0);
+        panel.Controls.Add(BuildActionButton("CSV / 出力", ExportReportCsvAsync, Color.FromArgb(51, 65, 85)), 1, 0);
         return panel;
     }
 
     private static Control BuildMetricCard(string title, Label valueLabel, Color accent)
     {
-        var panel = new Panel
+        var panel = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
+            AutoSize = true,
+            ColumnCount = 1,
+            RowCount = 2,
             BackColor = Color.White,
             Margin = new Padding(8),
-            Padding = new Padding(18)
+            Padding = new Padding(16, 10, 16, 10)
         };
-
-        var titleLabel = new Label
+        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        panel.Controls.Add(new Label
         {
             Text = title,
-            Dock = DockStyle.Top,
-            Height = 26,
+            AutoSize = true,
             ForeColor = accent,
             Font = new Font("Segoe UI Semibold", 11F, FontStyle.Bold, GraphicsUnit.Point)
-        };
+        }, 0, 0);
 
-        valueLabel.Dock = DockStyle.Fill;
+        valueLabel.AutoSize = true;
         valueLabel.Text = "0";
         valueLabel.Font = new Font("Segoe UI Semibold", 28F, FontStyle.Bold, GraphicsUnit.Point);
         valueLabel.ForeColor = Color.FromArgb(15, 23, 42);
-        valueLabel.TextAlign = ContentAlignment.MiddleLeft;
-
-        panel.Controls.Add(valueLabel);
-        panel.Controls.Add(titleLabel);
+        panel.Controls.Add(valueLabel, 0, 1);
         return panel;
     }
 
@@ -1085,17 +1112,6 @@ public sealed class ManagementMainForm : Form
         return panel;
     }
 
-    private static Label BuildInfoLabel(string text)
-    {
-        return new Label
-        {
-            Text = text,
-            Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleLeft,
-            ForeColor = Color.FromArgb(71, 85, 105)
-        };
-    }
-
     private static Panel WrapGrid(Control grid)
     {
         return new Panel
@@ -1114,6 +1130,11 @@ public sealed class ManagementMainForm : Form
         panel.FlowDirection = FlowDirection.TopDown;
         panel.WrapContents = false;
         panel.AutoScroll = true;
+        panel.ClientSizeChanged += (_, _) =>
+        {
+            foreach (Control bar in panel.Controls)
+                bar.Width = Math.Max(1, panel.ClientSize.Width - panel.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth);
+        };
         panel.Padding = new Padding(10, 8, 10, 8);
     }
 
@@ -1157,7 +1178,9 @@ public sealed class ManagementMainForm : Form
         var total = Math.Max(1, items.Sum(x => x.Value));
         foreach (var item in items)
         {
-            panel.Controls.Add(BuildBarCard(item, max, total));
+            var bar = BuildBarCard(item, max, total);
+            bar.Width = Math.Max(1, panel.ClientSize.Width - panel.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth);
+            panel.Controls.Add(bar);
         }
     }
 
@@ -1167,7 +1190,7 @@ public sealed class ManagementMainForm : Form
 
         var shell = new Panel
         {
-            Width = 540,
+            Width = 1,
             Height = 78,
             Margin = new Padding(0, 0, 0, 12),
             BackColor = Color.FromArgb(248, 250, 252),
@@ -1350,8 +1373,12 @@ public sealed class ManagementMainForm : Form
         grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(15, 23, 42);
         grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
         grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold, GraphicsUnit.Point);
-        grid.ColumnHeadersHeight = 40;
-        grid.RowTemplate.Height = 36;
+        grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = grid.ColumnHeadersDefaultCellStyle.BackColor;
+        grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.White;
+        grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+        grid.ColumnHeadersHeight = 52;
+        grid.RowTemplate.Height = 44;
         grid.DefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
         grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(248, 250, 252);
         grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(219, 234, 254);

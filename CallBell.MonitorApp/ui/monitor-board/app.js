@@ -43,7 +43,7 @@ function renderBoard(data) {
   const rightCards = rest.slice(0, 2).map(item => renderCard(item, false)).join("");
   body.innerHTML = `
     ${renderCard(first, true)}
-    <div class="right-stack">${rightCards}</div>
+    ${rightCards ? `<div class="right-stack">${rightCards}</div>` : ""}
   `;
 }
 
@@ -86,7 +86,8 @@ function renderCard(item, isBig) {
     <article class="request-card ${isBig ? "big" : "small"}${longArea ? " has-long-area" : ""}${longReason ? " has-long-reason" : ""}">
       <div class="area-strip">
         <h2>${areaPt}</h2>
-        <p>${sectorPt} / ${sectorJp} · ${areaJp}</p>
+        <div class="area-jp" lang="ja">${areaJp}</div>
+        <p>${sectorPt} / ${sectorJp}</p>
       </div>
       <div class="reason-strip">
         <div class="reason-main">
@@ -94,9 +95,8 @@ function renderCard(item, isBig) {
           <div class="reason-jp">${reasonJp}</div>
         </div>
         <div class="reason-meta">
-          <div>
-            <strong>${escapeHtml(item.requestedAt || "--:--")}</strong>
-          </div>
+          <strong>${escapeHtml(item.requestedAt || "--:--")}</strong>
+          <strong class="elapsed" title="Tempo em aberto / 経過時間">${Math.floor(item.openMinutes / 60)}h ${String(item.openMinutes % 60).padStart(2, "0")}min</strong>
         </div>
       </div>
     </article>

@@ -26,7 +26,10 @@ public sealed class OperatorMainForm : Form
     private readonly Label _lblMachineHint = new();
     private readonly FlowLayoutPanel _reasonsPanel = new();
     private readonly Panel _machinePanel = new();
-    private readonly TableLayoutPanel _actionColumn = new();
+    private readonly Label _machineError = new();
+    private static readonly Color Ink = Color.FromArgb(23, 37, 84);
+    private static readonly Color Accent = Color.FromArgb(30, 64, 175);
+    private static readonly Color PaleBlue = Color.FromArgb(239, 246, 255);
     private readonly TableLayoutPanel _rootLayout = new();
     private readonly TableLayoutPanel _stationLayout = new();
     private readonly TableLayoutPanel _footerLayout = new();
@@ -91,38 +94,35 @@ public sealed class OperatorMainForm : Form
     {
         var panel = new Panel
         {
-            Dock = DockStyle.Fill,
-            BackColor = Color.FromArgb(23, 37, 84),
-            Padding = new Padding(34, 22, 34, 20)
+            Dock = DockStyle.Fill, BackColor = Ink, Margin = new Padding(0, 0, 0, 12),
+            Padding = new Padding(26, 12, 20, 8)
         };
-
-        var title = new Label
+        panel.Paint += (_, e) =>
         {
-            Text = "CallBell · Solicitação de ajuda / 呼出依頼",
-            ForeColor = Color.White,
-            Font = new Font("Segoe UI Semibold", 20F, FontStyle.Bold, GraphicsUnit.Point),
-            Dock = DockStyle.Top,
-            Height = 42
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using var ring = new Pen(Color.FromArgb(48, 69, 124), 1.5f);
+            for (var radius = 36; radius <= 188; radius += 22)
+                e.Graphics.DrawEllipse(ring, panel.Width - 68 - radius, 14 - radius, radius * 2, radius * 2);
         };
-
-        var subtitle = new Label
+        panel.Resize += (_, _) => panel.Invalidate();
+        panel.Controls.Add(new Label
         {
-            Text = "1. Posto / 作業場所　2. Equipamento / 設備　3. Motivo / 理由　4. Máquina, se necessário / 必要な場合のみ",
-            ForeColor = Color.FromArgb(191, 219, 254),
-            Font = new Font("Segoe UI", 11.5F, FontStyle.Regular, GraphicsUnit.Point),
-            Dock = DockStyle.Top,
-            Height = 32
-        };
-
-        panel.Controls.Add(subtitle);
-        panel.Controls.Add(title);
+            Text = "Solicitação de ajuda  /  呼出依頼", AutoSize = true,
+            Location = new Point(26, 42), ForeColor = Color.White,
+            Font = new Font("Segoe UI Semibold", 23F)
+        });
+        panel.Controls.Add(new Label
+        {
+            Text = "CallBell", AutoSize = true, Location = new Point(28, 14),
+            ForeColor = Color.FromArgb(191, 219, 254), Font = new Font("Segoe UI Semibold", 12F)
+        });
         return panel;
     }
 
     private Control BuildStationPanel()
     {
         var shell = BuildCard();
-        shell.Padding = new Padding(24, 20, 24, 18);
+        shell.Padding = new Padding(24, 14, 12, 10);
 
         _stationLayout.Dock = DockStyle.Fill;
         _stationLayout.BackColor = shell.BackColor;
@@ -141,18 +141,18 @@ public sealed class OperatorMainForm : Form
         _btnSaveProfile.Height = 46;
         _btnSaveProfile.Width = 220;
         _btnSaveProfile.BackColor = Color.FromArgb(226, 232, 240);
-        _btnSaveProfile.ForeColor = Color.FromArgb(30, 41, 59);
+        _btnSaveProfile.ForeColor = Accent;
         _btnSaveProfile.FlatStyle = FlatStyle.Flat;
         _btnSaveProfile.FlatAppearance.BorderSize = 0;
         _btnSaveProfile.Font = new Font("Segoe UI Semibold", 10.5F, FontStyle.Bold, GraphicsUnit.Point);
         _btnSaveProfile.Click += (_, _) => SaveProfile(showFeedback: true);
 
-        _stationTitle = BuildSectionTitle("1. Identificação / 申請者情報", "FJ, setor e local / 社員コード・部門・場所");
-        _fjField = BuildField("Código FJ / 社員コード", "Formato: FJ12345", _txtFjCode);
-        _sectorField = BuildField("Setor / 部門", "Escolha o setor / 部門を選択", _cboSector);
-        _workAreaField = BuildField("Local / 場所", "Área da estação / 作業場所", _cboWorkArea);
-        _saveProfileField = BuildField("Posto / この端末", "Salvar setor e local / 部門・場所を保存", _btnSaveProfile);
-
+        _stationTitle = BuildSectionTitle("01", "Identificação  /  申請者情報");
+        _txtFjCode.PlaceholderText = "FJ12345";
+        _fjField = BuildField("Código FJ / 社員コード", _txtFjCode);
+        _sectorField = BuildField("Setor / 部門", _cboSector);
+        _workAreaField = BuildField("Local / 場所", _cboWorkArea);
+        _saveProfileField = BuildField("Posto / この端末", _btnSaveProfile);
         return shell;
     }
 
@@ -170,27 +170,21 @@ public sealed class OperatorMainForm : Form
         };
         _reasonLayout = layout;
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 120));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 76));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 150));
         shell.Controls.Add(layout);
 
-        layout.Controls.Add(BuildSectionTitle("2. Equipamento e motivo / 設備・理由", string.Empty), 0, 0);
+        layout.Controls.Add(BuildSectionTitle("02", "Equipamento e motivo  /  設備・理由"), 0, 0);
 
         ConfigureCombo(_cboEquipment, CboEquipmentChanged);
-        ConfigureCombo(_cboMachine, null);
-
-        var equipmentPanel = new TableLayoutPanel
+        ConfigureCombo(_cboMachine, (_, _) =>
         {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            BackColor = Color.FromArgb(248, 250, 252),
-            Padding = new Padding(18, 10, 18, 10),
-            Margin = new Padding(0, 0, 0, 8)
-        };
+            if (_cboMachine.SelectedValue is int id && id > 0)
+                SetMachineError(false);
+        });
 
-        equipmentPanel.Controls.Add(BuildField("Equipamento / 設備", "Lista do setor / 部門別リスト", _cboEquipment), 0, 0);
-        layout.Controls.Add(equipmentPanel, 0, 1);
+        layout.Controls.Add(BuildField("Equipamento / 設備", _cboEquipment), 0, 1);
 
         _reasonsPanel.Dock = DockStyle.Fill;
         _reasonsPanel.WrapContents = true;
@@ -208,7 +202,7 @@ public sealed class OperatorMainForm : Form
         {
             Dock = DockStyle.Fill,
             RowCount = 2,
-            BackColor = Color.FromArgb(239, 246, 255),
+            BackColor = PaleBlue,
             Padding = new Padding(16, 12, 16, 10),
             Margin = new Padding(0, 0, 12, 0)
         };
@@ -236,8 +230,16 @@ public sealed class OperatorMainForm : Form
 
         _machinePanel.Dock = DockStyle.Fill;
         _machinePanel.Visible = false;
-        _machinePanel.Padding = new Padding(0, 0, 10, 0);
-        _machinePanel.Controls.Add(BuildField("Máquina / 機械", "Se solicitado / 必要な場合のみ", _cboMachine));
+        _machinePanel.Padding = new Padding(12, 6, 0, 4);
+        _machinePanel.Controls.Add(BuildField("Máquina obrigatória / 機械（必須）", _cboMachine));
+        _machineError.Text = "Selecione a máquina.\n機械を選択してください。";
+        _machineError.Dock = DockStyle.Bottom;
+        _machineError.Height = 48;
+        _machineError.ForeColor = Color.FromArgb(153, 27, 27);
+        _machineError.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+        _machineError.AccessibleRole = AccessibleRole.Alert;
+        _machinePanel.Controls.Add(_machineError);
+        SetMachineError(false);
 
         var actionPanel = new Panel
         {
@@ -249,7 +251,7 @@ public sealed class OperatorMainForm : Form
         _btnSubmit.Width = 290;
         _btnSubmit.Height = 52;
         _btnSubmit.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        _btnSubmit.BackColor = Color.FromArgb(30, 64, 175);
+        _btnSubmit.BackColor = Accent;
         _btnSubmit.ForeColor = Color.White;
         _btnSubmit.FlatStyle = FlatStyle.Flat;
         _btnSubmit.FlatAppearance.BorderSize = 0;
@@ -262,9 +264,13 @@ public sealed class OperatorMainForm : Form
         _btnSubmit.Click += async (_, _) => await SubmitRequestAsync();
         actionPanel.Controls.Add(_btnSubmit);
 
+        var machineSlot = new Panel { Dock = DockStyle.Fill };
+        machineSlot.Controls.Add(BuildInfoCard("Máquina / 機械", _lblMachineHint));
+        machineSlot.Controls.Add(_machinePanel);
+        _machinePanel.BringToFront();
         _footerLayout.Controls.Add(statusPanel, 0, 0);
-        _footerLayout.Controls.Add(BuildInfoCard("Máquina / 機械", _lblMachineHint), 1, 0);
-        _footerLayout.Controls.Add(BuildActionColumn(_actionColumn, _machinePanel, actionPanel), 2, 0);
+        _footerLayout.Controls.Add(machineSlot, 1, 0);
+        _footerLayout.Controls.Add(actionPanel, 2, 0);
 
         layout.Controls.Add(_footerLayout, 0, 3);
         return shell;
@@ -559,21 +565,35 @@ public sealed class OperatorMainForm : Form
             var button = new Button
             {
                 Width = 320,
-                Height = 126,
-                Margin = new Padding(12),
+                Height = 82,
+                Margin = new Padding(5),
+                Padding = new Padding(38, 0, 8, 0),
                 Tag = reason,
                 Text = $"{reason.NamePt}{Environment.NewLine}{reason.NameJp}",
-                TextAlign = ContentAlignment.MiddleCenter,
+                TextAlign = ContentAlignment.MiddleLeft,
                 FlatStyle = FlatStyle.Flat,
                 BackColor = Color.White,
                 ForeColor = Color.FromArgb(15, 23, 42),
                 Font = new Font("Segoe UI Semibold", 13F, FontStyle.Bold, GraphicsUnit.Point)
             };
             button.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
-            button.FlatAppearance.BorderSize = 2;
+            button.FlatAppearance.BorderSize = 1;
+            button.Paint += (_, e) =>
+            {
+                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                var top = (button.Height - 16) / 2;
+                using var outline = new Pen(_selectedReason?.Id == reason.Id ? Accent : Color.SlateGray, 1.5f);
+                e.Graphics.DrawEllipse(outline, 15, top, 16, 16);
+                if (_selectedReason?.Id == reason.Id)
+                {
+                    using var dot = new SolidBrush(Accent);
+                    e.Graphics.FillEllipse(dot, 19, top + 4, 8, 8);
+                }
+            };
             button.Click += (_, _) => SelectReason(reason);
             _reasonsPanel.Controls.Add(button);
         }
+        UpdateReasonButtonWidths();
     }
 
     private void AddPlaceholder(string text)
@@ -606,21 +626,19 @@ public sealed class OperatorMainForm : Form
 
             var isSelected = item.Id == reason.Id;
             button.BackColor = isSelected ? Color.FromArgb(219, 234, 254) : Color.White;
-            button.FlatAppearance.BorderColor = isSelected ? Color.FromArgb(37, 99, 235) : Color.FromArgb(203, 213, 225);
+            button.FlatAppearance.BorderColor = isSelected ? Accent : Color.FromArgb(203, 213, 225);
         }
     }
 
     private void UpdateReasonHeader()
     {
+        if (_selectedReason?.RequiresMachine != true)
+            SetMachineError(false);
         if (_selectedReason is null)
         {
             _lblSelectedReason.Text = "Selecione um motivo / 理由を選択";
             _lblMachineHint.Text = "Máquina só quando necessário / 必要な場合のみ";
             _machinePanel.Visible = false;
-            _actionColumn.RowStyles[0].Height = 0;
-            _actionColumn.RowStyles[0].SizeType = SizeType.Absolute;
-            _actionColumn.RowStyles[1].Height = 100;
-            _actionColumn.RowStyles[1].SizeType = SizeType.Percent;
             return;
         }
 
@@ -629,14 +647,18 @@ public sealed class OperatorMainForm : Form
             ? "Selecione a máquina / 機械を選択"
             : "Máquina não necessária / 機械は不要";
         _machinePanel.Visible = _selectedReason.RequiresMachine;
-        _actionColumn.RowStyles[0].Height = _selectedReason.RequiresMachine ? 65 : 0;
-        _actionColumn.RowStyles[0].SizeType = _selectedReason.RequiresMachine ? SizeType.Percent : SizeType.Absolute;
-        _actionColumn.RowStyles[1].Height = _selectedReason.RequiresMachine ? 42 : 100;
-        _actionColumn.RowStyles[1].SizeType = SizeType.Percent;
+    }
+
+    private void SetMachineError(bool show)
+    {
+        _machineError.Visible = show;
+        _machinePanel.BackColor = show ? Color.FromArgb(254, 226, 226) : PaleBlue;
+        _cboMachine.AccessibleDescription = show ? _machineError.Text : null;
     }
 
     private async Task SubmitRequestAsync()
     {
+        _btnSubmit.Enabled = false;
         try
         {
             if (_selectedReason is null)
@@ -663,6 +685,15 @@ public sealed class OperatorMainForm : Form
                 ? machineValue
                 : null;
 
+            if (_selectedReason.RequiresMachine && machineId is null)
+            {
+                _lblStatus.Text = string.Empty;
+                SetMachineError(true);
+                _rootLayout.ScrollControlIntoView(_machinePanel);
+                _cboMachine.Focus();
+                return;
+            }
+
             var request = await _requestService.CreateAsync(new CreateAssistanceRequestCommand
             {
                 RequestedByFjCode = _txtFjCode.Text,
@@ -672,6 +703,10 @@ public sealed class OperatorMainForm : Form
                 ReasonId = _selectedReason.Id,
                 MachineId = machineId
             });
+
+            MessageBox.Show(this,
+                $"Solicitação enviada com sucesso.\n依頼を送信しました。\n\nNº do chamado / 受付番号\n{request.TicketNumber}",
+                "CallBell · Confirmação / 送信完了", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
             SaveProfile(showFeedback: false);
             _lblStatus.Text = $"Solicitação {request.TicketNumber} enviada. / 依頼を送信しました。";
@@ -695,6 +730,10 @@ public sealed class OperatorMainForm : Form
         {
             _lblStatus.Text = ex.Message;
             _lblStatus.ForeColor = Color.FromArgb(185, 28, 28);
+        }
+        finally
+        {
+            _btnSubmit.Enabled = true;
         }
     }
 
@@ -744,7 +783,13 @@ public sealed class OperatorMainForm : Form
         }
 
         var width = ClientSize.Width;
-        var stationColumns = width < 840 ? 1 : width < 1100 ? 2 : 4;
+        var side = Math.Clamp(width / 64, 12, 40);
+        _rootLayout.Padding = new Padding(side, 18, side, 18);
+        var stationColumns = width < 1000 ? 2 : 4;
+        var compactFooter = width < 900;
+        if (_stationLayout.ColumnCount == stationColumns && _footerLayout.ColumnCount == (compactFooter ? 1 : 3))
+            return;
+
         var stationFields = new[] { _fjField, _sectorField, _workAreaField, _saveProfileField };
         var stationRows = (int)Math.Ceiling(stationFields.Length / (double)stationColumns);
 
@@ -758,10 +803,10 @@ public sealed class OperatorMainForm : Form
         {
             _stationLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / stationColumns));
         }
-        _stationLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+        _stationLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
         for (var row = 0; row < stationRows; row++)
         {
-            _stationLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
+            _stationLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
         }
         _stationLayout.Controls.Add(_stationTitle, 0, 0);
         _stationLayout.SetColumnSpan(_stationTitle, stationColumns);
@@ -771,9 +816,8 @@ public sealed class OperatorMainForm : Form
         }
         _stationLayout.ResumeLayout();
 
-        _rootLayout.RowStyles[1].Height = 90 + (stationRows * 112);
+        _rootLayout.RowStyles[1].Height = 86 + (stationRows * 68);
 
-        var compactFooter = width < 960;
         var footerControls = _footerLayout.Controls.Cast<Control>().ToArray();
         _footerLayout.SuspendLayout();
         _footerLayout.Controls.Clear();
@@ -785,8 +829,8 @@ public sealed class OperatorMainForm : Form
         {
             _footerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             _footerLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 76));
-            _footerLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
-            _footerLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 150));
+            _footerLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 126));
+            _footerLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
             for (var index = 0; index < footerControls.Length; index++)
             {
                 _footerLayout.Controls.Add(footerControls[index], 0, index);
@@ -803,7 +847,9 @@ public sealed class OperatorMainForm : Form
             }
         }
         _footerLayout.ResumeLayout();
-        _reasonLayout.RowStyles[3].Height = compactFooter ? 292 : 150;
+        _reasonLayout.RowStyles[3].Height = compactFooter ? 280 : 134;
+        _rootLayout.AutoScrollMinSize = new Size(0, (int)(_rootLayout.RowStyles[0].Height +
+            _rootLayout.RowStyles[1].Height + _reasonLayout.RowStyles[3].Height) + 320);
 
         UpdateReasonButtonWidths();
     }
@@ -817,12 +863,13 @@ public sealed class OperatorMainForm : Form
     private void UpdateReasonButtonWidths()
     {
         var availableWidth = Math.Max(220, _reasonsPanel.ClientSize.Width - _reasonsPanel.Padding.Horizontal - 32);
-        var columns = availableWidth >= 980 ? 3 : availableWidth >= 650 ? 2 : 1;
-        var buttonWidth = Math.Max(200, (availableWidth - ((columns - 1) * 24)) / columns);
+        var columns = Math.Clamp(availableWidth / 300, 1, 6);
+        columns = Math.Min(columns, Math.Max(1, _reasonsPanel.Controls.Count));
+        var buttonWidth = availableWidth / columns - 10;
 
         foreach (var button in _reasonsPanel.Controls.OfType<Button>())
         {
-            button.Width = buttonWidth;
+            button.Size = new Size(buttonWidth, Math.Clamp(_reasonsPanel.ClientSize.Height / 3, 82, 132));
         }
 
         foreach (var label in _reasonsPanel.Controls.OfType<Label>())
@@ -831,12 +878,12 @@ public sealed class OperatorMainForm : Form
         }
     }
 
-    private static Panel BuildField(string title, string description, Control input)
+    private static Panel BuildField(string title, Control input)
     {
         var panel = new Panel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(10, 0, 10, 0),
+            Padding = new Padding(0, 0, 12, 0),
             Margin = new Padding(0)
         };
 
@@ -851,22 +898,12 @@ public sealed class OperatorMainForm : Form
             ForeColor = Color.FromArgb(15, 23, 42)
         };
 
-        var descriptionLabel = new Label
-        {
-            Text = description,
-            Dock = DockStyle.Top,
-            Height = 24,
-            AutoEllipsis = true,
-            TextAlign = ContentAlignment.MiddleLeft,
-            ForeColor = Color.FromArgb(100, 116, 139)
-        };
-
+        input.AccessibleName = title;
         input.Dock = DockStyle.Top;
-        input.Height = 46;
+        input.Height = 34;
         input.Margin = new Padding(0);
 
         panel.Controls.Add(input);
-        panel.Controls.Add(descriptionLabel);
         panel.Controls.Add(titleLabel);
         return panel;
     }
@@ -889,50 +926,25 @@ public sealed class OperatorMainForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = Color.White,
-            Margin = new Padding(0),
+            Margin = new Padding(0, 0, 0, 12),
             Padding = new Padding(18)
         };
     }
 
-    private static Panel BuildCenterLabelPanel(Label label)
+    private static Control BuildSectionTitle(string step, string title)
     {
-        var panel = new Panel
-        {
-            Dock = DockStyle.Fill,
-            Padding = new Padding(8, 6, 8, 6)
-        };
-        panel.Controls.Add(label);
-        return panel;
-    }
-
-    private static Control BuildSectionTitle(string title, string description)
-    {
-        var panel = new Panel
-        {
-            Dock = DockStyle.Fill,
-            Margin = new Padding(0)
-        };
-
-        if (!string.IsNullOrWhiteSpace(description))
-        {
-            panel.Controls.Add(new Label
-            {
-                Text = description,
-                Dock = DockStyle.Top,
-                Height = 24,
-                ForeColor = Color.FromArgb(71, 85, 105),
-                Font = new Font("Segoe UI", 10.5F, FontStyle.Regular, GraphicsUnit.Point)
-            });
-        }
+        var panel = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
         panel.Controls.Add(new Label
         {
-            Text = title,
-            Dock = DockStyle.Top,
-            Height = 28,
-            ForeColor = Color.FromArgb(15, 23, 42),
-            Font = new Font("Segoe UI Semibold", 15F, FontStyle.Bold, GraphicsUnit.Point)
+            Text = step, BackColor = PaleBlue, ForeColor = Accent,
+            Size = new Size(34, 28), TextAlign = ContentAlignment.MiddleCenter,
+            Font = new Font("Segoe UI Semibold", 10F)
         });
-
+        panel.Controls.Add(new Label
+        {
+            Text = title, AutoSize = true, Location = new Point(45, 0),
+            ForeColor = Ink, Font = new Font("Segoe UI Semibold", 15F)
+        });
         return panel;
     }
 
@@ -957,18 +969,5 @@ public sealed class OperatorMainForm : Form
         });
 
         return panel;
-    }
-
-    private static TableLayoutPanel BuildActionColumn(TableLayoutPanel layout, Control machinePanel, Control actionPanel)
-    {
-        layout.Dock = DockStyle.Fill;
-        layout.RowCount = 2;
-        layout.Margin = new Padding(0);
-        layout.Padding = new Padding(0);
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 56));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 44));
-        layout.Controls.Add(machinePanel, 0, 0);
-        layout.Controls.Add(actionPanel, 0, 1);
-        return layout;
     }
 }
