@@ -80,7 +80,25 @@ h1 {
 .sector-picker {
   display: grid;
   gap: 6px;
-  min-width: min(22vw, 21.25rem);
+}
+
+.sector-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.keep-awake {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.keep-awake input {
+  margin: 0;
 }
 
 .sector-picker label {
@@ -89,6 +107,8 @@ h1 {
 }
 
 .sector-picker select {
+  width: clamp(10rem, 15vw, 15rem);
+  min-width: 0;
   height: 2.5rem;
   border-radius: 12px;
   border: 1px solid rgba(191, 219, 254, 0.14);
