@@ -15,7 +15,18 @@ window.renderMonitorBoard = payload => {
   }
 };
 
+const keepAwake = document.getElementById("keepAwake");
+keepAwake.addEventListener("change", () => {
+  keepAwake.disabled = true;
+  window.chrome.webview.postMessage({ type: "keepAwake", enabled: keepAwake.checked });
+});
+
 window.chrome?.webview?.addEventListener("message", event => {
+  if (event.data?.type === "keepAwake") {
+    keepAwake.checked = event.data.enabled;
+    keepAwake.disabled = false;
+    return;
+  }
   window.renderMonitorBoard(event.data);
 });
 

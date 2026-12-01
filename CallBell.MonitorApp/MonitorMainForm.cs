@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using CallBell.Config;
 using CallBell.Core.Entities;
@@ -11,6 +12,12 @@ namespace CallBell.MonitorApp;
 public sealed class MonitorMainForm : Form
 {
     private const string ProfileFileName = "monitor-selection.json";
+    private const uint ExecutionContinuous = 0x80000000;
+    private const uint ExecutionSystemRequired = 0x00000001;
+    private const uint ExecutionDisplayRequired = 0x00000002;
+
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    private static extern uint SetThreadExecutionState(uint flags);
 
     private readonly CallBellSettings _settings;
     private readonly MasterDataRepository _masterDataRepository;
@@ -22,6 +29,7 @@ public sealed class MonitorMainForm : Form
     private List<Sector> _sectorOptions = [];
     private int _selectedSectorId;
     private bool _boardReady;
+    private bool _keepAwake;
     private bool _hasLoadedBoard;
     private int _lastLatestOpenRequestId;
 
@@ -47,8 +55,8 @@ public sealed class MonitorMainForm : Form
     protected override async void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
-        await InitializeWebViewAsync();
         await LoadSectorsAsync();
+        await InitializeWebViewAsync();
         ConfigureTriggerWatcher();
         _refreshTimer.Start();
     }
@@ -56,6 +64,10 @@ public sealed class MonitorMainForm : Form
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
         _refreshTimer.Stop();
+        if (_keepAwake)
+        {
+            SetThreadExecutionState(ExecutionContinuous);
+        }
         _triggerWatcher?.Dispose();
         base.OnFormClosed(e);
     }
@@ -81,6 +93,7 @@ public sealed class MonitorMainForm : Form
         core.NavigationCompleted += async (_, _) =>
         {
             _boardReady = true;
+            SendKeepAwakeState();
             await RefreshBoardAsync();
         };
         core.Navigate("https://app/index.html");
@@ -95,6 +108,10 @@ public sealed class MonitorMainForm : Form
         _sectorOptions.AddRange((await _masterDataRepository.GetSectorsAsync()).Where(x => x.IsActive));
 
         var profile = AppSettingsProvider.LoadProfile<MonitorSelectionProfile>(_settings, ProfileFileName);
+        if (profile?.KeepAwake == true)
+        {
+            ApplyKeepAwake(true);
+        }
         if (profile is not null && _sectorOptions.Any(x => x.Id == profile.SectorId))
         {
             _selectedSectorId = profile.SectorId;
@@ -105,8 +122,29 @@ public sealed class MonitorMainForm : Form
     {
         AppSettingsProvider.SaveProfile(_settings, ProfileFileName, new MonitorSelectionProfile
         {
-            SectorId = _selectedSectorId
+            SectorId = _selectedSectorId,
+            KeepAwake = _keepAwake
         });
+    }
+
+    private bool ApplyKeepAwake(bool enabled)
+    {
+        var flags = enabled
+            ? ExecutionContinuous | ExecutionSystemRequired | ExecutionDisplayRequired
+            : ExecutionContinuous;
+        if (SetThreadExecutionState(flags) == 0)
+        {
+            MessageBox.Show(this, "O Windows não conseguiu aplicar a opção de energia. / 電源設定を適用できませんでした。", Text);
+            return false;
+        }
+
+        _keepAwake = enabled;
+        return true;
+    }
+
+    private void SendKeepAwakeState()
+    {
+        _webView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "keepAwake", enabled = _keepAwake }));
     }
 
     private async Task RefreshBoardAsync()
@@ -183,7 +221,29 @@ public sealed class MonitorMainForm : Form
         {
             using var document = JsonDocument.Parse(e.WebMessageAsJson);
             var root = document.RootElement;
-            if (!root.TryGetProperty("type", out var typeElement) || typeElement.GetString() != "sectorSelection")
+            if (e.Source != "https://app/index.html" || !root.TryGetProperty("type", out var typeElement))
+            {
+                return;
+            }
+
+            if (typeElement.GetString() == "keepAwake")
+            {
+                if (ApplyKeepAwake(root.GetProperty("enabled").GetBoolean()))
+                {
+                    try
+                    {
+                        SaveSelection();
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(this, $"Não foi possível salvar a preferência. / 設定を保存できませんでした。\n{ex.Message}", Text);
+                    }
+                }
+                SendKeepAwakeState();
+                return;
+            }
+
+            if (typeElement.GetString() != "sectorSelection")
             {
                 return;
             }
